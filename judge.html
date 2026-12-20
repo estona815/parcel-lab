@@ -1,0 +1,30 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Live run · Parcel Lab</title>
+<style>
+body{background:#101e26;color:#f4f6f7;max-width:800px;margin:6vh auto;padding:16px;font:16px/1.55 system-ui}
+small,h2{color:#83e5d3}button,select{font:inherit;padding:.6em;border-radius:.5em;border:none;max-width:100%;margin:.3em 0}
+button{background:#83e5d3;color:#101e26;font-weight:bold}article{padding:.8em 0;border-top:1px solid #526973}code{overflow-wrap:anywhere}h2{margin:.3em 0}
+</style>
+<small>PARCEL LAB / LIVE LOCAL INFERENCE</small>
+<h1>Would you call the tool?</h1>
+<p>Run one synthetic request through three policies. Each run starts fresh on your local Qwen3 4B model. SDK spans stay on this computer.</p>
+<select aria-label="Request"><option>What is the status of my parcel?</option><option>Status Z41</option><option>Find K62 please</option><option selected>Status K62 or Z41?</option><option>Status X12</option><option>Look up Z410</option><option>Which one, Z41 or K62?</option><option>Parcel K62?</option></select>
+<button>Run all three</button>
+<main aria-live=polite></main>
+<script>
+const out=document.querySelector('main'), btn=document.querySelector('button'), pick=document.querySelector('select');
+function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+btn.onclick=async()=>{
+ btn.disabled=pick.disabled=true;out.textContent='Running locally…';
+ try{
+ const r=await fetch('/'+pick.selectedIndex,{method:'POST',headers:{'X-Parcel':'run'}});
+ const data=await r.json();if(!r.ok)throw Error(data.error);
+ out.textContent='';add(out,'p',data.prompt+' · Expected: '+(data.expected??'no lookup'));
+ for(const row of data.runs){
+ const card=add(out,'article','');add(card,'h2',row.mode+' → '+row.answer);
+ add(card,'div',(row.steps.join(' → ')||'No child calls')+' · '+row.tokens+' tokens · '+row.ms+' ms');
+ add(card,'code',row.trace);
+ }
+ }catch(e){out.textContent=e.message}finally{btn.disabled=pick.disabled=false}
+};
+</script></html>
