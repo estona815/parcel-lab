@@ -1,0 +1,25 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Zero lookups · Parcel Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vw;max-width:900px;background:#101e26;color:#edf7f6;font:16px/1.5 system-ui}a,small,summary{color:#83e5d3}small{display:block;letter-spacing:.12em;margin-top:2rem}h1{font-size:clamp(2rem,6vw,4rem);line-height:1.03;margin:.4em 0}p{max-width:63ch}article{border-top:1px solid #41616c;padding:14px 0}summary{cursor:pointer;overflow-wrap:anywhere}b{color:white}strong{color:#ffb789}code{overflow-wrap:anywhere}button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid #83e5d3;background:transparent;color:#fff;margin:0 6px 8px 0;cursor:pointer}button[aria-pressed=true]{background:#83e5d3;color:#10232c}h2{margin:14px 0}div{padding:6px 0}details{padding:.3em 0}li{margin:6px 0}
+</style>
+<a href="./">← Parcel Lab</a>
+<small>LOCAL SDK REPLAY / SYNTHETIC DATA</small>
+<h1>Zero lookups.<br>Did the guard work?</h1>
+<p>Five requests were correctly blocked. Three needed a parcel status, but the local model server failed to start. Compare the same eight requests before and during the outage.</p>
+<button aria-pressed=true>Outage</button><button aria-pressed=false>Healthy</button><button aria-pressed=false>Intent test</button>
+<main aria-live=polite></main>
+<p>Expand a request to inspect its recorded trace. Child durations are nested within the agent time. HTTP 500 was caught by the test harness. The intent test used a separate restored runtime. No live inference or hosted Sentry data.</p>
+<script src="cases.js"></script><script src="incident.js"></script>
+<script>
+const buttons=[...document.querySelectorAll('button')];
+function show(i){
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ const rows=runs[i], eligible=rows.filter(r=>r.expected);
+ const correct=eligible.filter(r=>r.answer===r.expected).length;
+ const count=rows.flatMap(r=>r.spans).filter(s=>s.op==='execute_tool').length;
+ document.querySelector('main').innerHTML='<h2>'+correct+' / '+eligible.length+' expected statuses returned · '+count+' lookups</h2>'+
+ (i===2?'<p>All four prompts pass the ID check. Only the affirmative requests should reach the tool. These four examples do not establish general reliability.</p>':'')+
+ rows.map((r,j)=>'<article><details><summary><b>'+(r.text||cases[j].prompt)+'</b> · '+(r.answer==='http_500'?'<strong>HTTP 500</strong>':r.answer)+'</summary><ol>'+r.spans.map(s=>'<li>'+s.op+' · '+s.ms+' ms</li>').join('')+'</ol><code>Trace '+r.trace+'</code></details></article>').join('');
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(0)
+</script></html>
